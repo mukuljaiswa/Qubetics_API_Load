@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Qubetics K6 Load Testing Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            --glass-bg: rgba(255, 255, 255, 0.05);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --primary: #3b82f6;
+            --primary-hover: #2563eb;
+            --danger: #ef4444;
+            --danger-hover: #dc2828;
+            --success: #10b981;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg-gradient);
+            color: var(--text-main);
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            padding: 20px;
+            overflow: hidden;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 15px;
+            animation: fadeInDown 0.8s ease;
+            flex-shrink: 0;
+        }
+
+        .header h1 {
+            font-size: 2.2rem;
+            font-weight: 800;
+            background: linear-gradient(to right, #60a5fa, #c084fc);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 4px;
+        }
+
+        .header p {
+            color: var(--text-muted);
+            font-size: 1rem;
+        }
+
+        .container {
+            width: 100%;
+            flex: 1;
+            min-height: 0;
+            display: grid;
+            grid-template-columns: 320px 1fr;
+            gap: 20px;
+            animation: fadeInUp 0.8s ease;
+        }
+
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .glass-panel:hover {
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px 16px;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--glass-border);
+            border-radius: 8px;
+            color: white;
+            font-family: 'Inter', sans-serif;
+            font-size: 1rem;
+            transition: border-color 0.3s ease, background 0.3s ease;
+            outline: none;
+        }
+
+        .form-group input:focus {
+            border-color: var(--primary);
+            background: rgba(0, 0, 0, 0.3);
+        }
+
+        .actions {
+            display: flex;
+            gap: 12px;
+            margin-top: auto;
+            padding-top: 20px;
+        }
+
+        button {
+            flex: 1;
+            padding: 14px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-run {
+            background-color: var(--primary);
+            color: white;
+        }
+
+        .btn-run:hover:not(:disabled) {
+            background-color: var(--primary-hover);
+            transform: translateY(-2px);
+        }
+
+        .btn-stop {
+            background-color: var(--danger);
+            color: white;
+        }
+
+        .btn-stop:hover:not(:disabled) {
+            background-color: var(--danger-hover);
+            transform: translateY(-2px);
+        }
+
+        .btn-stop:disabled, .btn-run:disabled {
+            background-color: #475569;
+            cursor: not-allowed;
+            transform: none;
+            opacity: 0.5;
+        }
+
+        .btn-download {
+            margin-top: 15px;
+            padding: 14px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            background-color: var(--success);
+            color: white;
+            text-decoration: none;
+            width: 100%;
+        }
+        
+        .btn-download:hover:not(.disabled) {
+            background-color: #059669;
+            transform: translateY(-2px);
+        }
+
+        .btn-download.disabled {
+            background-color: #475569;
+            cursor: not-allowed;
+            opacity: 0.5;
+            pointer-events: none;
+        }
+
+        /* Console Output */
+        .console-container {
+            height: 100%;
+            min-height: 0;
+        }
+        
+        .console-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        .tabs {
+            display: flex;
+            gap: 15px;
+        }
+        
+        .tab {
+            font-weight: 600;
+            font-size: 1rem;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding-bottom: 5px;
+            border-bottom: 2px solid transparent;
+            transition: all 0.3s ease;
+        }
+        .tab:hover {
+            color: white;
+        }
+        .tab.active {
+            color: var(--primary);
+            border-bottom: 2px solid var(--primary);
+        }
+
+        .status-badge {
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .status-idle {
+            background: rgba(148, 163, 184, 0.2);
+            color: #cbd5e1;
+            border: 1px solid rgba(148, 163, 184, 0.3);
+        }
+
+        .status-running {
+            background: rgba(16, 185, 129, 0.2);
+            color: #34d399;
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            animation: pulse 2s infinite;
+        }
+
+        .view-frame {
+            flex: 1;
+            background: #0f172a;
+            border-radius: 8px;
+            border: 1px solid rgba(0,0,0,0.5);
+            box-shadow: inset 0 2px 10px rgba(0,0,0,0.5);
+            display: none;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        .view-frame.active {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .test-timer {
+            font-family: 'Fira Code', monospace;
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #fca5a5;
+            background: rgba(239, 68, 68, 0.1);
+            padding: 4px 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            display: flex;
+            align-items: center;
+        }
+
+        .console-output {
+            padding: 15px;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.9rem;
+            color: #a7f3d0;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            flex: 1;
+        }
+        
+        .console-output::-webkit-scrollbar { width: 8px; }
+        .console-output::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.05); border-radius: 4px; }
+        .console-output::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.2); border-radius: 4px; }
+
+        .graphics-frame {
+            width: 100%;
+            height: 100%;
+            border: none;
+            background: #ffffff; /* K6 dashboard is usually light mode by default, wait it's dark! */
+        }
+        
+        .empty-graphics-state {
+            font-family: 'Inter', sans-serif;
+            color: var(--text-muted);
+            margin: auto;
+            text-align: center;
+            padding: 40px;
+        }
+
+        @keyframes fadeInDown { from { opacity: 0; transform: translateY(-20px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4); } 70% { box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); } 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); } }
+
+        /* Toast Notifications */
+        #toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(15, 23, 42, 0.9);
+            border: 1px solid var(--glass-border);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 8px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.3s ease;
+            z-index: 1000;
+        }
+        
+        #toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        @media (max-width: 768px) {
+            .container { grid-template-columns: 1fr; }
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1 style="font-size: 2.2rem; margin-top: 10px;">Qubetics API Load Test Dashboard powered by K6</h1>
+    </div>
+
+    <div class="container">
+        <!-- Control Panel -->
+        <div class="glass-panel">
+            <h2 style="margin-bottom: 25px; font-weight: 600;">Configuration</h2>
+            
+            <div class="form-group">
+                <label for="baseUrl">Target Environment URL</label>
+                <input type="text" id="baseUrl" value="https://evm-backend.qubetics.work" />
+            </div>
+
+            <div class="form-group">
+                <label for="vus">Virtual Users (VUs)</label>
+                <input type="number" id="vus" value="10" min="1" max="1000" />
+            </div>
+
+            <div class="form-group">
+                <label for="duration">Test Duration</label>
+                <input type="text" id="duration" value="30s" />
+            </div>
+
+            <div class="actions">
+                <button class="btn-run" id="btnRun" onclick="startTest()">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                    Run Test
+                </button>
+                <button class="btn-stop" id="btnStop" onclick="stopTest()" disabled>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect></svg>
+                    Stop
+                </button>
+            </div>
+            
+            <a href="/api/report" class="btn-download disabled" id="btnDownload" target="_blank" style="display: flex;">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                Download HTML Report
+            </a>
+        </div>
+
+        <!-- Terminal & Graphical Output -->
+        <div class="glass-panel console-container">
+            <div class="console-header">
+                <div class="tabs">
+                    <div class="tab active" onclick="switchTab('graphics')">Graphical Data 👀</div>
+                    <div class="tab" onclick="switchTab('console')">Live Terminal _</div>
+                </div>
+                <div style="display: flex; align-items: center; gap: 15px;">
+                    <div id="testTimer" class="test-timer" style="display: none;">--:--</div>
+                    <div id="statusBadge" class="status-badge status-idle">IDLE</div>
+                </div>
+            </div>
+            
+            <!-- Graphics View -->
+            <div id="viewGraphics" class="view-frame active">
+                <div id="emptyGraphicsState" class="empty-graphics-state">
+                    <h3>No graphical data active.</h3>
+                    <p style="margin-top: 10px; opacity: 0.7; font-size: 0.9em;">Click <strong>Run Test</strong> to kick off the gorgeous native live K6 graphs & tables!</p>
+                </div>
+                <iframe id="graphicsIframe" class="graphics-frame" style="display: none;" src=""></iframe>
+            </div>
+
+            <!-- Console View -->
+            <div id="viewConsole" class="view-frame">
+                <div id="consoleOutput" class="console-output">Ready. Select configuration and push Run...</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="toast">Message here</div>
+
+    <script>
+        const btnRun = document.getElementById('btnRun');
+        const btnStop = document.getElementById('btnStop');
+        const statusBadge = document.getElementById('statusBadge');
+        const consoleOutput = document.getElementById('consoleOutput');
+        const graphicsIframe = document.getElementById('graphicsIframe');
+        const emptyGraphicsState = document.getElementById('emptyGraphicsState');
+        const testTimer = document.getElementById('testTimer');
+        
+        let pollInterval = null;
+        let countdownInterval = null;
+
+        function parseDurationToSeconds(durationStr) {
+            let total = 0;
+            const regex = /(\d+)([smhd])/g;
+            let match;
+            while ((match = regex.exec(durationStr)) !== null) {
+                const val = parseInt(match[1]);
+                if (match[2] === 's') total += val;
+                else if (match[2] === 'm') total += val * 60;
+                else if (match[2] === 'h') total += val * 3600;
+            }
+            return total > 0 ? total : 30; // 30s default
+        }
+
+        function startCountdown(seconds) {
+            stopCountdown();
+            testTimer.style.display = 'flex';
+            let remaining = seconds;
+            
+            function updateDisp() {
+                const m = Math.floor(remaining / 60).toString().padStart(2, '0');
+                const s = (remaining % 60).toString().padStart(2, '0');
+                testTimer.innerText = `⏳ ${m}:${s}`;
+            }
+            
+            updateDisp();
+            countdownInterval = setInterval(() => {
+                remaining--;
+                if (remaining < 0) {
+                    stopCountdown();
+                    testTimer.innerText = `✅ Finished`;
+                    testTimer.style.display = 'flex';
+                    // Automatically trigger backend graceful teardown without destroying the UI Graph!
+                    fetch('/api/stop', { method: 'POST' });
+                } else {
+                    updateDisp();
+                }
+            }, 1000);
+        }
+
+        function stopCountdown() {
+            if (countdownInterval) clearInterval(countdownInterval);
+            countdownInterval = null;
+            testTimer.style.display = 'none';
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.view-frame').forEach(v => v.classList.remove('active'));
+            
+            if (tab === 'graphics') {
+                document.querySelectorAll('.tab')[0].classList.add('active');
+                document.getElementById('viewGraphics').classList.add('active');
+            } else {
+                document.querySelectorAll('.tab')[1].classList.add('active');
+                document.getElementById('viewConsole').classList.add('active');
+            }
+        }
+
+        function showToast(message, isError=false) {
+            const toast = document.getElementById('toast');
+            toast.innerText = message;
+            toast.style.borderLeft = isError ? '4px solid #ef4444' : '4px solid #3b82f6';
+            toast.className = 'show';
+            setTimeout(() => { toast.className = toast.className.replace('show', ''); }, 3000);
+        }
+
+        async function startTest() {
+            const vus = document.getElementById('vus').value;
+            const duration = document.getElementById('duration').value;
+            const baseUrl = document.getElementById('baseUrl').value;
+
+            try {
+                const response = await fetch('/api/run', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ vus, duration, base_url: baseUrl })
+                });
+                const data = await response.json();
+                
+                if (response.ok) {
+                    showToast("Test launched!");
+                    emptyGraphicsState.innerHTML = `<h3><span style="display:inline-block; animation: pulse 1s infinite;">Booting High-Performance K6 Engines...</span></h3>`;
+                    emptyGraphicsState.style.display = 'block';
+                    graphicsIframe.style.display = 'none';
+                    
+                    const iframeUrl = "http://" + window.location.hostname + ":5665/";
+                    let pings = 0;
+                    
+                    const checkEngineReady = setInterval(() => {
+                        pings++;
+                        fetch(iframeUrl, { mode: 'no-cors' })
+                            .then(() => {
+                                clearInterval(checkEngineReady);
+                                graphicsIframe.src = iframeUrl;
+                                emptyGraphicsState.style.display = 'none';
+                                graphicsIframe.style.display = 'block';
+                            })
+                            .catch(err => {
+                                if (pings > 30) {
+                                    clearInterval(checkEngineReady);
+                                    showToast("Graphics Engine timeout.", true);
+                                }
+                            });
+                    }, 400);
+
+                    startCountdown(parseDurationToSeconds(duration));
+                    updateUIState(true);
+                } else {
+                    showToast(data.message, true);
+                }
+            } catch (err) {
+                showToast("Failed to connect to the server", true);
+            }
+        }
+
+        async function stopTest() {
+            try {
+                await fetch('/api/stop', { method: 'POST' });
+                showToast("Stop successfully initiated!");
+                stopCountdown();
+                btnStop.disabled = true; // prevent multi-clicks
+                testTimer.innerText = `✅ Stopped`;
+                testTimer.style.display = 'flex';
+            } catch (err) { }
+        }
+
+        async function pollStatus() {
+            try {
+                const response = await fetch('/api/status');
+                const data = await response.json();
+                
+                if (data.logs) {
+                    const isScrolledToBottom = consoleOutput.scrollHeight - consoleOutput.clientHeight <= consoleOutput.scrollTop + 1;
+                    if (consoleOutput.innerText !== data.logs) consoleOutput.innerText = data.logs;
+                    if (isScrolledToBottom) consoleOutput.scrollTop = consoleOutput.scrollHeight;
+                }
+
+                if (!data.running) stopCountdown();
+                
+                // Toggle disabled state correctly based on whether valid report physically exists
+                const btnDownload = document.getElementById('btnDownload');
+                if (data.report_ready && !data.running) {
+                    btnDownload.classList.remove('disabled');
+                    if (statusBadge.innerText === "IDLE") {
+                        testTimer.innerText = `✅ Completed`;
+                        testTimer.style.display = 'flex';
+                    }
+                } else {
+                    btnDownload.classList.add('disabled');
+                }
+
+                updateUIState(data.running);
+            } catch (err) { }
+        }
+
+        function updateUIState(isRunning) {
+            if (isRunning) {
+                btnRun.disabled = true;
+                btnStop.disabled = false;
+                statusBadge.innerText = "RUNNING";
+                statusBadge.className = "status-badge status-running";
+                if (!pollInterval) pollInterval = setInterval(pollStatus, 500);
+            } else {
+                btnRun.disabled = false;
+                btnStop.disabled = true;
+                statusBadge.innerText = "IDLE";
+                statusBadge.className = "status-badge status-idle";
+                if (pollInterval) {
+                    clearInterval(pollInterval);
+                    pollInterval = null;
+                }
+            }
+        }
+
+        setInterval(pollStatus, 2000);
+        pollStatus();
+
+    </script>
+</body>
+</html>
